@@ -1,5 +1,16 @@
 local M = {}
 
+-- Define default configuration
+M.config = {
+	keybindings = {
+		left = "<C-h>",
+		down = "<C-j>",
+		up = "<C-k>",
+		right = "<C-l>",
+	},
+	kitten_path = "navigate_kitty.py",
+}
+
 local mappings = { h = "left", j = "bottom", k = "top", l = "right" }
 
 function M.navigate(direction)
@@ -7,8 +18,9 @@ function M.navigate(direction)
 	if vim.fn.winnr() ~= left_win then
 		vim.api.nvim_command("wincmd " .. direction)
 	else
-		local command = "kitty @ kitten navigate_kitty.py " .. mappings[direction]
-		vim.fn.system(command)
+		-- Non-blocking and safely handles paths with spaces
+		local command = { "kitty", "@", "kitten", M.config.kitten_path, mappings[direction] }
+		vim.fn.jobstart(command, { detach = true })
 	end
 end
 
@@ -26,14 +38,21 @@ function M.navigateDown()
 	M.navigate("j")
 end
 
----@param options Options
+---@param options Options | nil
 function M.setup(options)
-	vim.keymap.set("n", options.keybindings.left or "<C-h>", M.navigateLeft, { silent = true })
-	vim.keymap.set("n", options.keybindings.right or "<C-l>", M.navigateRight, { silent = true })
-	vim.keymap.set("n", options.keybindings.up or "<C-k>", M.navigateUp, { silent = true })
-	vim.keymap.set("n", options.keybindings.down or "<C-j>", M.navigateDown, { silent = true })
+	-- Safely merge user options with default config
+	M.config = vim.tbl_deep_extend("force", M.config, options or {})
+
+	local kb = M.config.keybindings
+	vim.keymap.set("n", kb.left, M.navigateLeft, { silent = true })
+	vim.keymap.set("n", kb.right, M.navigateRight, { silent = true })
+	vim.keymap.set("n", kb.up, M.navigateUp, { silent = true })
+	vim.keymap.set("n", kb.down, M.navigateDown, { silent = true })
 end
 
+vim.api.nvim_create_user_command("NavigateUp", M.navigateUp, {})
+vim.api.nvim_create_user_command("NavigateDown", M.navigateDown, {})
 vim.api.nvim_create_user_command("NavigateLeft", M.navigateLeft, {})
+vim.api.nvim_create_user_command("NavigateRight", M.navigateRight, {})
 
 return M
