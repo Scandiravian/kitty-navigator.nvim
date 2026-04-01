@@ -3,7 +3,7 @@ import re
 from kittens.tui.handler import result_handler
 from kitty.key_encoding import KeyEvent, parse_shortcut
 
-PASSTHROUGH = r'\b(vim|nvim|fzf)\b'
+PASSTHROUGH = r'\b(vim|nvim|fzf|hx|yazi|lazygit)\b'
 
 
 # Return True if any foreground process in the window matches PASSTHROUGH
